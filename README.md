@@ -43,6 +43,13 @@ grain-size stats --phi5 0.8 --phi16 1.3 --phi25 1.6 --phi50 2.0 \
   --phi75 2.4 --phi84 2.7 --phi95 3.4
 ```
 
+Save a cumulative curve PNG (optional `matplotlib` extra: `pip install -e ".[plot]"`):
+
+```bash
+grain-size stats --phi5 0.8 --phi16 1.3 --phi25 1.6 --phi50 2.0 \
+  --phi75 2.4 --phi84 2.7 --phi95 3.4 --plot curve.png
+```
+
 Conversion:
 
 ```bash

@@ -15,5 +15,8 @@ keywords = ["sedimentology", "grain-size", "Folk-Ward", "phi", "Quaternary"]
 [project.scripts]
 grain-size = "grain_size_stats.cli:main"
 
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
