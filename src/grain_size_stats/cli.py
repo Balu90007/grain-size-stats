@@ -9,14 +9,52 @@ import sys
 from .core import folk_ward, mm_to_phi, phi_to_mm
 
 PCTS = ("phi5", "phi16", "phi25", "phi50", "phi75", "phi84", "phi95")
+PCT_WEIGHTS = (5, 16, 25, 50, 75, 84, 95)
+
+
+def plot_cumulative_curve(phis: tuple[float, ...], output_path: str) -> None:
+    """Save a cumulative weight % vs phi curve with percentile markers as a PNG."""
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError as exc:
+        raise ValueError(
+            "matplotlib is required for --plot; install with: pip install 'grain-size-stats[plot]'"
+        ) from exc
+
+    fig, ax = plt.subplots(figsize=(6.5, 4.2))
+    ax.plot(phis, PCT_WEIGHTS, marker="o", linewidth=2, label="Cumulative curve")
+    for phi, pct in zip(phis, PCT_WEIGHTS):
+        ax.annotate(
+            f"φ{pct}",
+            (phi, pct),
+            textcoords="offset points",
+            xytext=(0, 6),
+            ha="center",
+            fontsize=8,
+        )
+    ax.set_xlabel("Phi (φ)")
+    ax.set_ylabel("Cumulative Weight (%)")
+    ax.set_title("Cumulative Grain-Size Distribution")
+    ax.set_ylim(0, 102)
+    ax.grid(True, linestyle="--", alpha=0.4)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150)
+    plt.close(fig)
 
 
 def _stats(args: argparse.Namespace) -> int:
-    r = folk_ward(*(getattr(args, p) for p in PCTS))
+    phis = tuple(getattr(args, p) for p in PCTS)
+    r = folk_ward(*phis)
     print(f"Mean     {r.mean_phi:.3f} phi ({phi_to_mm(r.mean_phi):.4f} mm) - {r.mean_class}")
     print(f"Sorting  {r.sorting_phi:.3f} phi - {r.sorting_class}")
     print(f"Skewness {r.skewness:+.3f} - {r.skewness_class}")
     print(f"Kurtosis {r.kurtosis:.3f} - {r.kurtosis_class}")
+    if args.plot:
+        plot_cumulative_curve(phis, args.plot)
+        print(f"Saved cumulative curve plot to {args.plot}")
     return 0
 
 
@@ -58,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("stats", help="Folk & Ward measures for one sample")
     for pct in PCTS:
         p.add_argument(f"--{pct}", type=float, required=True)
+    p.add_argument("--plot", metavar="PATH", help="Save cumulative curve plot as PNG (requires matplotlib)")
     p.set_defaults(func=_stats)
 
     p = sub.add_parser("convert", help="phi <-> mm conversion")
