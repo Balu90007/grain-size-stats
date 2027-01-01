@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grain-size-stats"
-version = "0.1.0"
+version = "0.2.0"
 description = "Folk & Ward grain-size statistics (mean, sorting, skewness, kurtosis) from phi percentiles"
 readme = "README.md"
 license = { text = "MIT" }

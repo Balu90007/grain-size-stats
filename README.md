@@ -1,11 +1,12 @@
 # grain-size-stats
 
 Folk & Ward (1957) graphic grain-size measures — mean, sorting, skewness
-and kurtosis — from phi percentiles, with verbal classifications, phi/mm
+and kurtosis — from phi percentiles or directly from raw size-class
+weights (sieve / laser diffraction), with verbal classifications, phi/mm
 conversion and CSV batch mode. A small, tested Python package and CLI for
 sedimentology and Quaternary geology.
 
-> **Status:** new project, v0.1.0. Example data are synthetic and labelled
+> **Status:** new project, v0.2.0. Example data are synthetic and labelled
 > as such.
 
 ## Formulas (Folk & Ward, 1957)
@@ -56,20 +57,38 @@ CSV batch (see `examples/samples.csv`, synthetic data):
 grain-size batch examples/samples.csv results.csv
 ```
 
+Raw size-class distribution (see `examples/distribution.csv`, synthetic
+data). Columns are `phi_lo,phi_hi,weight`: one row per size class,
+`phi_lo` the coarse edge and `phi_hi` the fine edge, weight in any
+consistent unit (g, weight %, volume %). Cumulative percent is counted
+from the coarse side (phi5 = coarse tail, phi95 = fine tail) and
+percentiles are interpolated linearly in phi within a class — i.e. the
+class weight is assumed spread uniformly in phi:
+
+```bash
+grain-size distribution examples/distribution.csv
+```
+
 Python API:
 
 ```python
-from grain_size_stats import folk_ward
+from grain_size_stats import folk_ward, folk_ward_from_distribution
 
 r = folk_ward(0.8, 1.3, 1.6, 2.0, 2.4, 2.7, 3.4)
 print(r.mean_phi, r.sorting_class, r.skewness_class)
+
+# (phi_lo, phi_hi, weight) size classes, any order, relative weights
+r = folk_ward_from_distribution([(0, 1, 25), (1, 2, 25),
+                                 (2, 3, 25), (3, 4, 25)])
+print(r.mean_phi)  # 2.0
 ```
 
 ## Limitations
 
-- Percentiles must be read from your cumulative curve first; this tool does
-  not process raw sieve/laser-diffraction distributions (yet — issues and
-  PRs welcome).
+- Percentiles from a distribution are only as resolved as the size
+  classes: linear-in-phi interpolation inside a wide class is an
+  approximation, and open-ended pan/coarsest classes need a finite
+  phi edge assigned before use.
 - Graphic measures describe the central distribution; bimodal samples need
   additional analysis beyond Folk & Ward statistics.
 
