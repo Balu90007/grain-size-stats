@@ -1,4 +1,4 @@
-"""Command-line interface: grain-size {stats,convert,batch}."""
+"""Command-line interface: grain-size {stats,convert,batch,distribution}."""
 
 from __future__ import annotations
 
@@ -6,17 +6,44 @@ import argparse
 import csv
 import sys
 
-from .core import folk_ward, mm_to_phi, phi_to_mm
+from .core import (
+    folk_ward,
+    folk_ward_from_distribution,
+    mm_to_phi,
+    percentiles_from_distribution,
+    phi_to_mm,
+)
 
 PCTS = ("phi5", "phi16", "phi25", "phi50", "phi75", "phi84", "phi95")
 
 
-def _stats(args: argparse.Namespace) -> int:
-    r = folk_ward(*(getattr(args, p) for p in PCTS))
+def _print_result(r) -> None:
     print(f"Mean     {r.mean_phi:.3f} phi ({phi_to_mm(r.mean_phi):.4f} mm) - {r.mean_class}")
     print(f"Sorting  {r.sorting_phi:.3f} phi - {r.sorting_class}")
     print(f"Skewness {r.skewness:+.3f} - {r.skewness_class}")
     print(f"Kurtosis {r.kurtosis:.3f} - {r.kurtosis_class}")
+
+
+def _stats(args: argparse.Namespace) -> int:
+    _print_result(folk_ward(*(getattr(args, p) for p in PCTS)))
+    return 0
+
+
+def _distribution(args: argparse.Namespace) -> int:
+    """Percentiles + Folk & Ward measures from a size-class CSV.
+
+    Input columns: phi_lo,phi_hi,weight — one row per size class, phi_lo
+    the coarse edge and phi_hi the fine edge, weight in any consistent
+    unit. Percentiles are interpolated linearly in phi within a class.
+    """
+    with open(args.input, newline="", encoding="utf-8") as fh:
+        classes = [(float(row["phi_lo"]), float(row["phi_hi"]),
+                    float(row["weight"])) for row in csv.DictReader(fh)]
+    pct = percentiles_from_distribution(classes)
+    print("Percentiles (phi, coarse to fine): "
+          + "  ".join(f"{name}={value:.3f}"
+                      for name, value in zip(PCTS, pct.as_tuple())))
+    _print_result(folk_ward_from_distribution(classes))
     return 0
 
 
@@ -70,6 +97,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("input")
     p.add_argument("output")
     p.set_defaults(func=_batch)
+
+    p = sub.add_parser(
+        "distribution",
+        help="percentiles + Folk & Ward measures from a size-class CSV "
+             "(columns phi_lo,phi_hi,weight)")
+    p.add_argument("input")
+    p.set_defaults(func=_distribution)
 
     args = parser.parse_args(argv)
     try:
